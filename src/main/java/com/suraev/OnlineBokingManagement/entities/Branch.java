@@ -17,50 +17,16 @@ public class Branch {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "brnch_id")
     private Long id;
 
     private String name;
-
     private String address;
     private String phoneNumber;
     private String description;
 
-    @OneToMany(mappedBy = "branchService",cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
-    private List<Master> masters;
     /*@OneToMany
     private List<Review> reviews;
     @OneToMany
     private List<Photo> portfolio;*/
-
-    @OneToMany(mappedBy = "branch", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
-    private List<DefaultService> defaultServices;
-
-
-    public boolean addMaster(Master master) {
-        if (masters == null) {
-            masters = new ArrayList<>();
-        }
-        masters.add(master);
-
-        return true;
-    }
-
-    public boolean addService(DefaultService defaultService) {
-        if (defaultServices == null) {
-            defaultServices = new ArrayList<>();
-        }
-
-        defaultServices.add(defaultService);
-
-        defaultService.setBranch(this);
-
-        return true;
-    }
-
-
-
-
-
 
 }

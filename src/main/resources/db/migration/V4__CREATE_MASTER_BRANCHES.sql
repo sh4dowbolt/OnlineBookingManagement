@@ -11,7 +11,7 @@ CREATE TABLE master_branches (
      branch_id BIGINT,
      CONSTRAINT fk_master_branches_masters FOREIGN KEY (master_id) REFERENCES masters(id),
      CONSTRAINT fk_master_branches_branches FOREIGN KEY (branch_id) REFERENCES branches(id),
-     CONSTRAINT ck_valid_from_to CHECK (valid_date_from=<valid_date_to)
+     CONSTRAINT ck_valid_from_to CHECK (valid_date_from<=valid_date_to)
     );
 
 CREATE UNIQUE INDEX uq_master_has_only_primary_per_branch on master_branches(master_id)

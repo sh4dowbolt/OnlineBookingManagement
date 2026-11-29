@@ -3,6 +3,7 @@ package com.suraev.OnlineBokingManagement.entities;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -21,12 +22,9 @@ public class Master {
     private String phoneNumber;
     //private List<Photo> portfolio;
     //private List<RateNumber> totalRate;
-    @OneToMany
-    private List<DefaultService> defaultServices;
-
     @Column(name = "create_date")
-    private ZonedDateTime createDate;
+    private LocalDate createDate;
     @Column(name = "update_date")
-    private ZonedDateTime updateDate;
+    private LocalDate updateDate;
     //private List<Review> reviews;
 }

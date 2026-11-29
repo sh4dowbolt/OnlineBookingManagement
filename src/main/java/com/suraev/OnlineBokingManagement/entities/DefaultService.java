@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 
 @Entity
-@Table(name = "branch_services")
+@Table(name = "default_services")
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -19,12 +19,16 @@ public class DefaultService {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column
     private Long id;
-    @Column(name = "def")
     private String name;
     private String description;
+
+    @Enumerated(EnumType.STRING)
     private Category category;
-    private Duration duration;
+
+    private Integer duration;
+
     private BigDecimal price;
+
     private Boolean isActive;
     @ManyToOne
     @JoinColumn(name = "branch_id")

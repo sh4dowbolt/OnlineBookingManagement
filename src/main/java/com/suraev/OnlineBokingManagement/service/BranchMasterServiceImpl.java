@@ -10,6 +10,7 @@ import com.suraev.OnlineBokingManagement.repository.MasterRepository;
 import org.springframework.stereotype.Service;
 
 import java.io.NotActiveException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
@@ -31,7 +32,7 @@ public class BranchMasterServiceImpl implements BranchMasterService {
         //TODO добавить обработку искючения
         Master masterFromDB = masterRepository.save(master);
 
-        branch.addMaster(masterFromDB);
+        //branch.addMaster(masterFromDB);
 
         branchServiceRepository.save(branch);
 
@@ -45,11 +46,11 @@ public class BranchMasterServiceImpl implements BranchMasterService {
         Master master = masterRepository.findById(masterId).orElseThrow(() -> new NotFoundException("Master with id " + masterId + " not found"));
         //master.setBranchService(branch);
 
-        branch.addMaster(master);
+        //branch.addMaster(master);
 
         branchServiceRepository.save(branch);
 
-        MasterBranch masterBranch = new MasterBranch(branch, master, true,true, LocalDateTime.now(), LocalDateTime.MAX);
+        MasterBranch masterBranch = new MasterBranch(branch, master, true,true, LocalDate.now(), LocalDate.MAX);
 
         return masterBranchRepository.save(masterBranch);
     }

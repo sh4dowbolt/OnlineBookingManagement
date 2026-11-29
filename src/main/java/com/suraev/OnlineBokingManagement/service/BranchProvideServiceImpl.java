@@ -16,9 +16,9 @@ public class BranchProvideServiceImpl implements BranchProvideService {
     @Override
     public List<DefaultService> getAllServices(Long branchId) {
 
-       return
-               branchRepository.findById(branchId).map(Branch::getDefaultServices)
-                       .orElseThrow(() -> new NotFoundException("Branch with id " + branchId + " does not exist"));
+       return null;
+             /*  branchRepository.findById(branchId).map(Branch::getDefaultServices)
+                       .orElseThrow(() -> new NotFoundException("Branch with id " + branchId + " does not exist"));*/
 
     }
 
@@ -36,7 +36,7 @@ public class BranchProvideServiceImpl implements BranchProvideService {
     @Override
     public DefaultService addService(Long branchId, DefaultService defaultService) {
         Branch branch = branchRepository.findById(branchId).orElseThrow(() -> new NotFoundException("Branch with id " + branchId + " does not exist"));
-        branch.addService(defaultService);
+        //branch.addService(defaultService);
 
        return defaultService;
 

@@ -9,5 +9,5 @@ CREATE TABLE master_services (
       CONSTRAINT fk_default_services_masters FOREIGN KEY (master_id) REFERENCES masters(id),
       CONSTRAINT uq_default_service_master UNIQUE (default_service_id, master_id),
       CONSTRAINT ck_price_bigger_zero CHECK (price>0),
-      CONSTRAINT ck_price_bigger_zero CHECK (duration>0)
+      CONSTRAINT ck_duration_bigger_zero CHECK (duration>0)
 );

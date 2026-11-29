@@ -1,0 +1,2 @@
+ALTER TABLE branches
+    ADD COLUMN name VARCHAR(255);

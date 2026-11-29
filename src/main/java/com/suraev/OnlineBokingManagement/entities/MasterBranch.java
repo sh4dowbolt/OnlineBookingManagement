@@ -8,10 +8,12 @@ import org.hibernate.annotations.DialectOverride;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.beans.factory.annotation.Value;
 
+import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "master_branch")
+@Table(name = "master_branches")
 @Getter
 @Setter
 @Builder
@@ -19,7 +21,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class MasterBranch {
 
-    public MasterBranch(Branch branchId, Master masterId, Boolean isActive, Boolean isPrimary, LocalDateTime startDate, LocalDateTime endDate) {
+    public MasterBranch(Branch branchId, Master masterId, Boolean isActive, Boolean isPrimary, LocalDate startDate, LocalDate endDate) {
         this.masterId = masterId;
         this.branchId = branchId;
         this.isActive = isActive;
@@ -33,9 +35,11 @@ public class MasterBranch {
     private Long id;
 
     @ManyToOne
+    @JoinColumn(name = "master_id", nullable = false)
     private Master masterId;
 
     @ManyToOne
+    @JoinColumn(name = "branch_id", nullable = false)
     private Branch branchId;
 
     @Column(name = "is_active")
@@ -45,18 +49,18 @@ public class MasterBranch {
     private Boolean isPrimary;
 
     @Column(name = "valid_date_from")
-    private LocalDateTime startDate;
+    private LocalDate startDate;
 
     @Column(name = "valid_date_to" )
-    private LocalDateTime endDate;
+    private LocalDate endDate;
 
-    @Column(name = "navi_date")
+    @Column(name = "create_date")
     @CreationTimestamp
-    private LocalDateTime createdAt;
+    private Timestamp createdAt;
 
     @Column(name = "update_date")
     @UpdateTimestamp
-    private LocalDateTime updatedAt;
+    private Timestamp updatedAt;
 
 
 }
