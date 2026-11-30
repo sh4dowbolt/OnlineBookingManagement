@@ -22,7 +22,4 @@ public class MasterService {
     @OneToOne
     private Master master;
 
-
-
-
 }
