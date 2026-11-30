@@ -23,6 +23,8 @@ public class Branch {
     private String address;
     private String phoneNumber;
     private String description;
+    @Column(name = "is_active")
+    private Boolean isActive;
 
     /*@OneToMany
     private List<Review> reviews;

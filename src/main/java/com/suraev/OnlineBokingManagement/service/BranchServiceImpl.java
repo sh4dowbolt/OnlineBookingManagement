@@ -20,7 +20,7 @@ public class BranchServiceImpl implements BranchService {
         return branchServiceRepository.save(branch);
     }
 
-    public List<Branch> getAllBranches() {
-        return branchServiceRepository.findAll();
+    public List<Branch> findActiveBranches() {
+        return null;
     }
 }

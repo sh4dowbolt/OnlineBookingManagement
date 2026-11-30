@@ -1,9 +1,9 @@
 # ТЗ: Услуги филиала, кастомные услуги мастера, привязки мастера к филиалам
 
-**Версия:** 1.0
+**Версия:** 1.2
 **Статус:** готово к разработке
-**Скоуп:** модель данных + API + правила видимости + автоотмена броней
-**Вне скоупа:** UI бронирования, отправка уведомлений, отчёты
+**Скоуп:** модель данных + API каталога и управления услугами/привязками + правила видимости
+**Вне скоупа:** бронирование (следующий этап), UI, отправка уведомлений, отчёты
 
 ---
 
@@ -26,12 +26,12 @@
 - каталог дефолтных услуг филиала;
 - кастомные услуги мастера на основе дефолтных (переопределение цены и длительности);
 - привязку мастера к филиалам (many-to-many);
-- видимость услуг и мастеров для клиента;
-- автоотмену будущих броней при уходе мастера из филиала.
+- видимость услуг и мастеров для клиента.
 
 **Не реализуем (но закладываем точки расширения):**
-- UI бронирования;
-- отправка уведомлений (только доменное событие);
+- бронирование (следующий этап);
+- UI;
+- отправка уведомлений;
 - отчёты.
 
 ---
@@ -53,31 +53,31 @@
 ### `branch`
 - `id` — PK
 - `name`
-- `active`
+- `active` — `BOOLEAN NOT NULL DEFAULT TRUE`
 
 ### `default_service`
 - `id` — PK
 - `branch_id` — FK → `branch.id`
 - `name`
-- `base_price`
-- `base_duration_minutes`
-- `active`
+- `base_price` — `NUMERIC(10,2) NOT NULL CHECK (> 0)`
+- `base_duration_minutes` — `INTEGER NOT NULL CHECK (> 0)`
+- `active` — `BOOLEAN NOT NULL DEFAULT TRUE`
 
 ### `master`
 - `id` — PK
 - `name`
-- `active`
+- `active` — `BOOLEAN NOT NULL DEFAULT TRUE`
 - ⚠️ **`branch_id` отсутствует.** Филиалы мастера — только через `master_branch`
 
 ### `master_branch` 🆕
 - `id` — PK
 - `master_id` — FK → `master.id`
 - `branch_id` — FK → `branch.id`
-- `is_primary` — boolean, default `false`
-- `active` — boolean, default `true`
-- `valid_from` — date, nullable
-- `valid_to` — date, nullable
-- `created_at`, `updated_at`
+- `is_primary` — `BOOLEAN NOT NULL DEFAULT FALSE`
+- `active` — `BOOLEAN NOT NULL DEFAULT TRUE`
+- `valid_from` — `DATE`, nullable
+- `valid_to` — `DATE`, nullable
+- `created_at`, `updated_at` — `TIMESTAMP NOT NULL DEFAULT now()`
 
 **Ограничения:**
 - `UNIQUE (master_id, branch_id)`
@@ -88,34 +88,23 @@
 - `id` — PK
 - `master_id` — FK → `master.id`
 - `default_service_id` — FK → `default_service.id`
-- `price`
-- `duration_minutes`
-- `created_at`, `updated_at`
+- `price` — `NUMERIC(10,2) NOT NULL CHECK (> 0)`
+- `duration_minutes` — `INTEGER NOT NULL CHECK (> 0)`
+- `created_at`, `updated_at` — `TIMESTAMP NOT NULL DEFAULT now()`
 
 **Ограничения:**
 - `UNIQUE (master_id, default_service_id)`
-- `price > 0`
-- `duration_minutes > 0`
 - ⚠️ **`branch_id` отсутствует** (филиал выводится через `default_service.branch_id`)
 - ⚠️ **`active` отсутствует** (видимость — вычисляемая, см. BR-9)
 
-### `booking` (в скоупе только в части отмены)
-- `id` — PK
-- `master_id` — FK
-- `branch_id` — FK
-- `master_service_id` — FK
-- `start_at`
-- `status` — `PENDING` / `CONFIRMED` / `CANCELLED` / `COMPLETED`
-- `cancelled_at` — nullable
-- `cancel_reason` — enum, nullable (`MASTER_LEFT_BRANCH`)
-- **snapshot-поля:** `price`, `duration_minutes` (фиксируются при создании)
-
 ### Hibernate-связи
-- `MasterBranch @ManyToOne Master`
-- `MasterBranch @ManyToOne Branch`
-- `MasterService @ManyToOne Master`
-- `MasterService @ManyToOne DefaultService`
-- `DefaultService @ManyToOne Branch`
+- `MasterBranch @ManyToOne Master` + `@JoinColumn(name = "master_id")`
+- `MasterBranch @ManyToOne Branch` + `@JoinColumn(name = "branch_id")`
+- `MasterService @ManyToOne Master` + `@JoinColumn(name = "master_id")`
+- `MasterService @ManyToOne DefaultService` + `@JoinColumn(name = "default_service_id")`
+- `DefaultService @ManyToOne Branch` + `@JoinColumn(name = "branch_id")`
+
+⚠️ **Коллекций `@OneToMany` / `@ManyToMany` на «одной» стороне нет.** Все запросы — через репозитории.
 
 ---
 
@@ -144,14 +133,13 @@
 |---|---|
 | **BR-3** | Изменение `default_service.base_price` / `base_duration_minutes` не меняет `master_service.price` / `duration_minutes` |
 | **BR-4** | Мастер/владелец может вручную обновить `master_service.price` и `duration_minutes` |
-| **BR-5** | При создании брони цена и длительность берутся из `master_service` и **сохраняются в брони snapshot’ом** |
 
 ### 4.4. Отображение мастеров
 
 | ID | Правило |
 |---|---|
 | **BR-6** | Клиент видит мастера для выбранной услуги, только если: мастер активен **И** есть активная `master_branch` для филиала этой услуги **И** у мастера есть `master_service` на эту услугу |
-| **BR-29** | `is_primary` на видимость и бронирование не влияет. Только для отчётов/UI/сортировок |
+| **BR-29** | `is_primary` на видимость не влияет. Только для отчётов/UI/сортировок |
 
 ### 4.5. `master_branch`
 
@@ -163,25 +151,6 @@
 | **BR-28** | ⚠️ **Жёсткое правило:** нельзя остаться без основной привязки.<br>• `PATCH { isPrimary: false }` на единственной основной → `400`<br>• `PATCH { active: false }` на основной → `400`, если у мастера нет другой активной привязки. В этом случае клиент обязан передать `newPrimaryBranchId` в том же запросе |
 | **BR-15** | «Мастер временно в другом филиале» = создать/активировать `master_branch` для нового филиала. Возврат = `active = false` для этого филиала. `master_service` не удаляются и при повторной активации снова доступны |
 
-### 4.6. Автоотмена броней при уходе мастера
-
-| ID | Правило |
-|---|---|
-| **BR-18** | При `PATCH /master-branches/{id} { active: false }` **автоматически отменяются** брони, у которых: `master_id` совпадает **И** `branch_id` совпадает **И** `start_at > now()` **И** `status IN (PENDING, CONFIRMED)` |
-| **BR-19** | Отмена фиксирует: `status = CANCELLED`, `cancelled_at = now()`, `cancel_reason = 'MASTER_LEFT_BRANCH'` |
-| **BR-20** | Операция атомарна: деактивация привязки + отмена броней в одной транзакции. Ошибка → полный откат |
-| **BR-21** | Реактивация привязки не восстанавливает отменённые брони |
-| **BR-22** | Отмена генерирует доменное событие `BookingCancelled(reason = MASTER_LEFT_BRANCH)`. Нотификации не отправляем — задача отложена |
-| **BR-23** | Отмена синхронная, не через планировщик |
-
-### 4.7. Бронирование (валидации, без реализации UI)
-
-| ID | Правило |
-|---|---|
-| **BR-30** | `POST /bookings` принимает **`masterServiceId`** и `startAt`. Всё остальное (цена, длительность, филиал, мастер) выводится сервером. Клиент **не** присылает цену/длительность |
-| **BR-31** | `POST /bookings` валидирует видимость по BR-9. Скрытая услуга → `409` |
-| **BR-32** | Ответ содержит snapshot: `price`, `durationMinutes`, `branchId`, `masterId`, `defaultServiceName` |
-
 ---
 
 ## 5. API
@@ -190,11 +159,12 @@
 
 | Метод | Путь | Описание |
 |---|---|---|
-| `GET` | `/branches/{branchId}/services` | Активные `default_service` филиала |
+| `GET` | `/branches` | Активные филиалы. **Новое:** нужен фронту, чтобы начать сценарий «через филиал» |
+| `GET` | `/branches/{branchId}/services` | Активные `default_service` филиала (BR-1) |
 | `GET` | `/branches/{branchId}/services/{defaultServiceId}/masters` | Активные мастера филиала с настроенной `master_service` на эту услугу (BR-6 + BR-9) |
+| `GET` | `/branches/{branchId}/masters` | Активные мастера филиала. **Новое:** нужен фронту, чтобы начать сценарий «через мастера» |
 | `GET` | `/masters/{masterId}/branches` | **Только активные** привязки мастера |
 | `GET` | `/masters/{masterId}/services?branchId=...` | **Только видимые** кастомные услуги (BR-9). `branchId` опционален. Без флага `visible` |
-| `POST` | `/bookings` | Body: `{ masterServiceId, startAt }` |
 
 ### 5.2. Админка / мастер
 
@@ -205,7 +175,7 @@
 | `PATCH` | `/master-services/{id}` | Body: `{ price?, durationMinutes? }` |
 | `GET` | `/admin/masters/{masterId}/branches` | Все привязки, включая неактивные |
 | `POST` | `/masters/{masterId}/branches` | Body: `{ branchId, validFrom?, validTo? }`. Первая привязка → `is_primary = true` |
-| `PATCH` | `/master-branches/{id}` | Body: `{ active?, isPrimary?, newPrimaryBranchId? }`.<br>• `active: false` → автоотмена броней (BR-18…BR-23) в одной транзакции<br>• `isPrimary: true` → атомарная смена основной (BR-26)<br>• `active: false` на основной → требует `newPrimaryBranchId` (BR-28) |
+| `PATCH` | `/master-branches/{id}` | Body: `{ active?, isPrimary?, newPrimaryBranchId? }`.<br>• `isPrimary: true` → атомарная смена основной (BR-26)<br>• `active: false` на основной → требует `newPrimaryBranchId` (BR-28)<br>• `active: false` (не основная) → просто деактивация |
 
 ### 5.3. Разделение контекстов
 
@@ -221,7 +191,6 @@
 | `master_service` на неактивную `default_service` | `400` |
 | Дубликат `(master_id, default_service_id)` | `409` |
 | `price <= 0` или `duration_minutes <= 0` | `400` |
-| Бронь на скрытую `master_service` | `409` |
 | `isPrimary: false` на единственной основной | `400` |
 | `active: false` на основной без `newPrimaryBranchId` и без другой активной привязки | `400` |
 
@@ -233,45 +202,74 @@
 2. Мастер не может создать `master_service` на услугу чужого филиала.
 3. `master_services` не содержит `branch_id`.
 4. Изменение цены/длительности `default_service` не меняет `master_service`.
-5. При записи используется `duration_minutes` из `master_service`.
-6. Цена и длительность сохраняются в брони snapshot’ом.
-7. Дубликат `(master_id, default_service_id)` → `409`.
-8. Клиент видит для услуги только мастеров филиала с настроенной услугой.
-9. `master_service` на неактивной `default_service` не видна клиенту, не даёт создать бронь, но редактируема мастером с `visible: false` в админке.
-10. Реактивация `default_service` возвращает `master_service` в каталог без ручных действий.
-11. `master.branch_id` отсутствует; филиалы — только через `master_branch`.
-12. `master_branch.active = false` → мастер не виден в этом филиале и не может создавать новые брони.
-13. `master_branch.active = false` → будущие `PENDING`/`CONFIRMED` брони мастера в этом филиале автоматически отменяются с `cancel_reason = MASTER_LEFT_BRANCH`. Атомарно с деактивацией.
-14. Прошедшие и завершённые брони не отменяются.
-15. Реактивация привязки не восстанавливает отменённые брони.
-16. Ровно одна `master_branch.is_primary = true` на мастера (частичный unique index).
-17. Первая привязка → `is_primary = true`.
-18. Смена основной атомарно снимает флаг с прежней.
-19. `active: false` на основной без `newPrimaryBranchId` (при наличии других активных) → `400`. Без других активных → `400`.
-20. Клиентский `GET /masters/{id}/services` не отдаёт скрытые `master_service`.
-21. `POST /bookings` валидирует BR-9 и возвращает snapshot.
+5. Дубликат `(master_id, default_service_id)` → `409`.
+6. Клиент видит для услуги только мастеров филиала с настроенной услугой.
+7. `master_service` на неактивной `default_service` не видна клиенту, но редактируема мастером с `visible: false` в админке.
+8. Реактивация `default_service` возвращает `master_service` в каталог без ручных действий.
+9. `master.branch_id` отсутствует; филиалы — только через `master_branch`.
+10. `master_branch.active = false` → мастер не виден в этом филиале.
+11. Реактивация привязки возвращает мастера в каталог.
+12. Ровно одна `master_branch.is_primary = true` на мастера (частичный unique index).
+13. Первая привязка → `is_primary = true`.
+14. Смена основной атомарно снимает флаг с прежней.
+15. `active: false` на основной без `newPrimaryBranchId` (при наличии других активных) → `400`. Без других активных → `400`.
+16. Клиентский `GET /masters/{id}/services` не отдаёт скрытые `master_service`.
+17. `GET /branches` возвращает только активные филиалы.
+18. `GET /branches/{id}/masters` возвращает только активных мастеров с активной привязкой к филиалу.
 
 ---
 
 ## 8. Отложено
 
-- 🔔 **Нотификации об автоотмене.** Сейчас только доменное событие `BookingCancelled(reason = MASTER_LEFT_BRANCH)`. Поднять вопрос позже — нужно решить, как и когда уведомляем клиента.
-- 🖥️ UI бронирования (оба сценария: через филиал и через мастера).
+- 🖥️ **Бронирование (следующий этап):**
+    - `POST /bookings` (BR-30…BR-32 из прошлой версии ТЗ);
+    - `GET /masters/{id}/slots?date=...&masterServiceId=...` — свободные слоты (требует модель расписания мастера);
+    - `GET /bookings?clientId=...` — список броней клиента;
+    - `PATCH /bookings/{id}` — отмена брони клиентом;
+    - модель рабочего расписания мастера (`master_schedule`, `master_time_off`);
+    - автоотмена броней при уходе мастера (BR-18…BR-23 из прошлой версии ТЗ);
+    - snapshot цены/длительности в брони (BR-5, BR-32).
+- 🔔 **Нотификации об автоотмене.** Доменное событие `BookingCancelled(reason = MASTER_LEFT_BRANCH)` — в следующем этапе вместе с бронированием.
 - 📊 Отчёты с использованием `is_primary`.
-- ⚙️ Если автоотмена станет тяжёлой при большом числе броней — вынести в фоновую задачу со статусом `DEACTIVATING`.
+- 🖥️ UI бронирования (оба сценария: через филиал и через мастера).
 
 ---
 
-## Приложение A. Клиентские сценарии бронирования (для контекста API)
+## Приложение A. Клиентские сценарии (для контекста API)
 
 ### Сценарий 1: «через филиал»
-`branch → список услуг → выбор услуги → список мастеров → выбор мастера → бронь`
-
-Эндпоинты: `/branches/{id}/services` → `/branches/{id}/services/{sid}/masters` → `POST /bookings`.
+`GET /branches` → `GET /branches/{id}/services` → `GET /branches/{id}/services/{sid}/masters` → (следующий этап: `POST /bookings`).
 
 ### Сценарий 2: «через мастера»
-`мастер → список его услуг → выбор услуги → бронь`
+`GET /branches/{id}/masters` → `GET /masters/{id}/branches` → `GET /masters/{id}/services?branchId=...` → (следующий этап: `POST /bookings`).
 
-Эндпоинты: `/masters/{id}/branches` → `/masters/{id}/services?branchId=...` → `POST /bookings`.
+---
 
-Оба сценария сходятся к единому `POST /bookings { masterServiceId, startAt }` (BR-30).
+## Приложение B. Типы колонок (сводка)
+
+| Таблица | Колонка | Тип |
+|---|---|---|
+| `branch` | `active` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `default_service` | `base_price` | `NUMERIC(10,2) NOT NULL CHECK (> 0)` |
+| `default_service` | `base_duration_minutes` | `INTEGER NOT NULL CHECK (> 0)` |
+| `default_service` | `active` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `master_branch` | `is_primary` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `master_branch` | `active` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `master_branch` | `valid_from` / `valid_to` | `DATE NULL` |
+| `master_branch` | `created_at` / `updated_at` | `TIMESTAMP NOT NULL DEFAULT now()` |
+| `master_service` | `price` | `NUMERIC(10,2) NOT NULL CHECK (> 0)` |
+| `master_service` | `duration_minutes` | `INTEGER NOT NULL CHECK (> 0)` |
+
+**Enum'ы:** только `@Enumerated(EnumType.STRING)`. `ORDINAL` запрещён.
+
+**Даты/время:** `LocalDate` для `DATE`, `LocalDateTime` для `TIMESTAMP`. `java.sql.Timestamp` не использовать.
+
+---
+
+## Приложение C. Что изменилось относительно версии 1.1
+
+- Убраны все правила и эндпоинты, связанные с бронированием (BR-5, BR-18…BR-23, BR-30…BR-32, `POST /bookings`). Перенесены в раздел «Отложено».
+- Добавлены эндпоинты `GET /branches` и `GET /branches/{id}/masters` — нужны фронту, чтобы начать клиентские сценарии.
+- Добавлены критерии приёмки #17, #18 под новые эндпоинты.
+- `booking` убрана из модели данных текущей итерации.
+- Раздел «Отложено» расширен: перечислены все бронировочные эндпоинты и модель расписания, которые понадобятся на следующем этапе.
