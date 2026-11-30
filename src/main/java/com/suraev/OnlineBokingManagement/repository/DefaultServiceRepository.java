@@ -2,9 +2,10 @@ package com.suraev.OnlineBokingManagement.repository;
 
 import com.suraev.OnlineBokingManagement.entities.DefaultService;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
+import java.util.List;
 
-@Repository
-public interface ServiceRepository  extends JpaRepository<DefaultService, Long> {
+public interface DefaultServiceRepository extends JpaRepository<DefaultService, Long> {
+    List<DefaultService> findByBranchIdAndIsActiveTrue(Long branchId);
+
 }

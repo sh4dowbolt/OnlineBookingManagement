@@ -7,6 +7,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface MasterBranchRepository extends JpaRepository<MasterBranch, Long> {
 
-    MasterBranch save(MasterBranch masterBranch);
+
 
 }
