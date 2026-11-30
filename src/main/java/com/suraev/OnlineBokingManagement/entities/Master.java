@@ -26,5 +26,7 @@ public class Master {
     private LocalDate createDate;
     @Column(name = "update_date")
     private LocalDate updateDate;
+    @Column(name = "is_active")
+    private Boolean isActive;
     //private List<Review> reviews;
 }
