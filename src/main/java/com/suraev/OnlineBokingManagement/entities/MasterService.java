@@ -16,10 +16,12 @@ public class MasterService {
     private BigDecimal price;
     private Boolean isActive;
 
-    @OneToOne
+    @ManyToOne
+    @JoinColumn(name = "default_service_id")
     private DefaultService defaultService;
 
-    @OneToOne
+    @ManyToOne
+    @JoinColumn(name = "master_id")
     private Master master;
 
 }

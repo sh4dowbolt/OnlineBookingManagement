@@ -1,3 +1,3 @@
-ALTER TABLE branches
+ALTER TABLE masters
     ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;
 

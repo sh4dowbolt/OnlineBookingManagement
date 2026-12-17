@@ -22,8 +22,8 @@ import java.time.LocalDateTime;
 public class MasterBranch {
 
     public MasterBranch(Branch branchId, Master masterId, Boolean isActive, Boolean isPrimary, LocalDate startDate, LocalDate endDate) {
-        this.masterId = masterId;
-        this.branchId = branchId;
+        this.master = masterId;
+        this.branch = branchId;
         this.isActive = isActive;
         this.isPrimary = isPrimary;
         this.startDate = startDate;
@@ -36,11 +36,11 @@ public class MasterBranch {
 
     @ManyToOne
     @JoinColumn(name = "master_id", nullable = false)
-    private Master masterId;
+    private Master master;
 
     @ManyToOne
     @JoinColumn(name = "branch_id", nullable = false)
-    private Branch branchId;
+    private Branch branch;
 
     @Column(name = "is_active")
     private Boolean isActive;
